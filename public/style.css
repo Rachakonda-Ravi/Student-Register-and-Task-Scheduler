@@ -635,5 +635,80 @@ dialog .row span:last-child {
 dialog p {
   white-space: pre-line;
 }
-button[data-a=give] small{max-width:55%;text-align:right}
-@media(max-width:360px){.editor .filters button{padding:.35em;font-size:.78rem}}
+button[data-a="give"] small {
+  max-width: 55%;
+  text-align: right;
+}
+@media (max-width: 360px) {
+  .editor .filters button {
+    padding: 0.35em;
+    font-size: 0.78rem;
+  }
+}
+body:has(.entry) header .line {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+body:has(.entry) header strong {
+  text-align: left;
+}
+[data-a="contrast"] {
+  font-size: 1.4rem;
+  width: 44px;
+  padding: 0;
+  line-height: 1;
+  border: none;
+  background: none;
+}
+[data-a="contrast"][aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on);
+}
+:root:not([data-theme="Contrast"]) .login {
+  background: linear-gradient(
+    145deg,
+    rgba(3, 39, 37, 0.58),
+    rgba(0, 26, 29, 0.64)
+  );
+  color: #fffdf3;
+  outline-color: #ffe2a87a;
+  border: 1px solid #ffebbbab;
+  backdrop-filter: blur(1.5px);
+  text-shadow: 0 1px 3px #001e1c;
+}
+:root:not([data-theme="Contrast"]) .login :is(b, h1, small) {
+  color: #ffe2a1;
+}
+.login label,
+.login p {
+  font-weight: 600;
+}
+:root:not([data-theme="Contrast"]) .login input {
+  background: #001a1cd6;
+  border: 1px solid #fff0cdb8;
+  color: white;
+  caret-color: #ffd786;
+  color-scheme: dark;
+}
+:root:not([data-theme="Contrast"]) .login [data-a="show"] {
+  color: #fff0c9;
+  text-shadow: 0 1px 3px #001c1b;
+  font-weight: 650;
+}
+:root:not([data-theme="Contrast"]) .login .primary {
+  background: #ffdd96;
+  color: #082f2a;
+  font-weight: 700;
+}
+:root:not([data-theme="Contrast"]) .login :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+[data-theme="Contrast"] .login {
+  background: black;
+}
+@media (max-width: 400px) {
+  body:has(.entry) header strong {
+    font-size: 0.96rem;
+  }
+}

@@ -91,7 +91,7 @@ async function login() {
   term = chosen = old = "";
   free = vac = false;
   document.title = d.title;
-  main.innerHTML = `<header><div class="line"><strong><b>ॐ</b> ${h(d.title)}</strong></div></header><div class="entry"><article class="login"><form><b>ॐ</b><h1>Sign in</h1>${input("password", "Password", "", "password", 'autocomplete="current-password" maxlength="256" minlength="4"')}<button type="button" data-a="show">Show password</button><button class="primary">Log in</button>${d.guest ? "<p>Students can leave the password blank.</p>" : ""}<small role="alert"></small></form></article></div>`;
+  main.innerHTML = `<header><div class="line"><strong><b>ॐ</b> ${h(d.title)}</strong><button type="button" data-a="contrast" aria-label="High contrast" title="High contrast" aria-pressed="${localStorage.theme === "Contrast"}">◐</button></div></header><div class="entry"><article class="login"><form><b>ॐ</b><h1>Sign in</h1>${input("password", "Password", "", "password", 'autocomplete="current-password" maxlength="256" minlength="4"')}<button type="button" data-a="show">Show password</button><button class="primary">Log in</button>${d.guest ? "<p>Students can leave the password blank.</p>" : ""}<small role="alert"></small></form></article></div>`;
 }
 async function guest() {
   const x = await api("public");
@@ -263,6 +263,22 @@ async function act(a, id) {
   const u = d.students?.find((x) => x.id === id),
     t = d.tasks?.find((x) => x.id === id);
   switch (a) {
+    case "contrast": {
+      if (localStorage.theme === "Contrast")
+        localStorage.theme = localStorage.previousTheme || "System";
+      else {
+        localStorage.previousTheme = localStorage.theme || "System";
+        localStorage.theme = "Contrast";
+      }
+      prefs();
+      document
+        .querySelector("[data-a=contrast]")
+        .setAttribute(
+          "aria-pressed",
+          String(localStorage.theme === "Contrast"),
+        );
+      return;
+    }
     case "show": {
       const el = document.querySelector("[name=password]");
       el.type = el.type === "password" ? "text" : "password";
