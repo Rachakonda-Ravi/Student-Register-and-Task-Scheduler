@@ -815,3 +815,62 @@ dialog[data-panel="access"] select {
 .row span:last-child {
   line-height: 1.65;
 }
+dialog[data-panel="matches"],
+dialog[data-panel="paste"] {
+  width: min(94vw, 780px);
+}
+.matches {
+  margin: 0;
+}
+.matches li {
+  padding: 0.7em;
+}
+.match {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.45em;
+  align-items: center;
+  padding: 0.35em 0;
+}
+.match button,
+.match select {
+  font-size: 0.88rem;
+  margin: 0;
+  text-align: left;
+  padding: 0.35em;
+}
+.match button {
+  color: var(--accent);
+}
+.unresolved {
+  border-left: 4px solid var(--gold);
+  padding-left: 0.45em;
+}
+.matchSummary {
+  position: sticky;
+  top: 0;
+  padding: 0.6em;
+  background: var(--accent);
+  color: var(--on);
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+dialog[data-panel="matches"] p,
+dialog[data-panel="paste"] small {
+  font-size: 0.86rem;
+}
+.event,
+.row span:last-child {
+  white-space: pre-line;
+}
+@media (max-width: 520px) {
+  .match {
+    grid-template-columns: 1fr;
+  }
+  .editor [data-a="paste"] {
+    font-size: 0.76rem;
+  }
+  .editor > .line:first-child button {
+    padding: 0.3em;
+  }
+}

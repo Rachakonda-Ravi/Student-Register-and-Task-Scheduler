@@ -15,9 +15,25 @@ Use Node.js 24 and Wrangler 4. Run commands in this folder. No frontend build is
 5. For production use fresh credentials in a separate checkout. Initialise the new empty remote database with `npx wrangler@4 d1 execute scheduler --remote --file initial.local.sql`. Run `npx wrangler@4 deploy`. Remove setup secrets after securing the passwords. Never run setup against an existing installation.
 6. Sign in as administrator. Configure the title and access before entering personal information. Open Register to add students, then Schedule to add tasks. Bulk entry accepts one name per line or comma-separated names. For individual names with commas use the single student form.
 
+## Paste a WhatsApp schedule
+
+Open **Prepare Schedule → Paste WhatsApp**. Paste a numbered message using the current task order. A date or introduction before the first task becomes an editable heading. For example:
+
+```text
+31-12-2026 Morning session
+1. Example A
+2. Example B, Example C
+3. Example A
+Extra reading by Example A
+```
+
+Choose **Check names**. The browser compares register names without case, spacing or period differences. Repeat a task number or separate names with commas to share a task. Repeat a student on different tasks as needed. Select a matched name to change it. Unknown or ambiguous names require a choice or an explicit skip. Unnumbered lines after a task can also be kept as additional text. Check the heading and extra text for private information before saving. Import never adds register entries.
+
+**Save draft** replaces the entire shared draft. Missing numbers become vacant. The previous publication remains visible until **Review & publish → Publish**. Cancel before saving to leave the draft untouched. No WhatsApp account access or external matching service is required.
+
 ## Daily use
 
-- The administrator manages students, phone numbers, addresses, tasks, ordering and settings. Capacity starts at 100 students and can increase to 200. Tasks are capped at 100. Phone and address are optional. Select a name in the register to view a contact card.
+- The administrator manages students, phone numbers, addresses, tasks, ordering and settings. Capacity starts at 100 students and can increase to 200. The general starter has no fixed task count. The optional Narayaniyam preset has a 100-task limit. For an existing devotional installation set the Worker variable `TASK_LIMIT` to `100` to retain this cap. The record size safeguard still applies. Phone and address are optional. Select a name in the register to view a contact card.
 - Teachers can view contact cards by default. Turn off teacher contact access in Settings to restrict them to administrators. Each role shares a password. This does not provide individual accountability. Use long distinct passwords despite the four-character minimum. Changing a password signs out all staff.
 - In Prepare Schedule, select a name to fill the earliest vacancy. Repeat a name to assign several tasks. Select an occupied task to add another student, replace a single student or remove one. Removing the last name leaves a vacancy. Use the free student and vacant task filters to see outstanding work. Undo reverses recent assignment edits in the current session.
 - Draft changes save to the server. A conflicting save reloads current data. Reapply your change. Review and publish to make a snapshot visible in task order. Vacancies remain visible. Republish after any corrections, including renaming or deleting a student. Until then, previous published names stay visible.
@@ -28,3 +44,4 @@ Use Node.js 24 and Wrangler 4. Run commands in this folder. No frontend build is
 - The bounded register and schedule share a versioned D1 record, with separate temporary session and rate-limit tables. Updates use an atomic revision check. The serialized record has a 1.8 MB safeguard for unusually large groups or names. Keep a private backup before migrations. Restrict provider access to trusted operators. No automated restore is provided.
 
 Adapted from [Attendance Tracker](https://github.com/Rachakonda-Ravi/Attendance-Tracker). See LICENSE for attribution.
+

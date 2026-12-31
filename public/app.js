@@ -1,3 +1,4 @@
+import { pasteSchedule } from "./paste.js";
 const $ = (s) => document.querySelector(s),
   main = $("main"),
   modal = $("dialog"),
@@ -153,6 +154,7 @@ async function change(a, p = {}, msg = "Saved") {
       }
     } else if (a === "clear") {
       undo = [];
+      d.draftEvent = "";
       d.tasks.forEach((t) => {
         t.ids = [];
         delete t.secondLine;
@@ -191,7 +193,7 @@ function editor() {
   d.tasks.forEach((x, i) =>
     x.ids.forEach((s) => assigned.get(s)?.push(num(i))),
   );
-  return `<div class="editor ${tab}"><div class="line">${btn("back", "‹ Schedule")}<small>Draft saved</small>${btn("undo", "Undo")}</div>
+  return `<div class="editor ${tab}"><div class="line">${btn("back", "‹ Schedule")}${btn("paste", "Paste WhatsApp")}${btn("undo", "Undo")}</div>
 <div class="target"><strong>${t ? (old ? "Replace student" : chosen ? "Add student" : "Next") + " · " + num(d.tasks.indexOf(t)) + " " + h(t.name) : "All tasks filled"}</strong>${chosen ? btn("cancel", "Cancel") : ""}</div>
 <div class="line filters">${btn("free", d.students.filter((u) => !assigned.get(u.id).length).length + " free students", "", free ? "primary" : "")}${btn("vac", available + " vacant tasks", "", vac ? "primary" : "")}</div>
 <div class="panels"><section><div class="line"><h2>Students</h2>${btn("all", "Show all")}</div>${search()}<ul class="list">${d.students
@@ -233,8 +235,8 @@ function render() {
 ${
   reg
     ? register()
-    : `${g ? "" : `<div class="line tools"><strong>${!d.published ? "Unpublished" : JSON.stringify(d.published) === JSON.stringify(d.tasks.map((t) => ({ name: t.name, names: names(t) }))) ? "Published" : "Draft · changes unpublished"}</strong>${d.admin ? btn("tasks", "Add tasks") : ""}</div>`}
-${d.event ? `<p class="event">${h(d.event)}</p>` : ""}${list?.length ? `<ul class="schedule">${rows(list, !g && d.admin ? "task" : "")}</ul>` : `<p>${g ? "The schedule has not yet been published." : "No tasks yet."}</p>`}`
+    : `${g ? "" : `<div class="line tools"><strong>${!d.published ? "Unpublished" : (d.draftEvent ?? d.event ?? "") === (d.event ?? "") && JSON.stringify(d.published) === JSON.stringify(d.tasks.map((t) => ({ name: t.name, names: names(t) }))) ? "Published" : "Draft · changes unpublished"}</strong>${d.admin ? btn("tasks", "Add tasks") : ""}</div>`}
+${(d.draftEvent ?? d.event) ? `<p class="event">${h(d.draftEvent ?? d.event)}</p>` : ""}${list?.length ? `<ul class="schedule">${rows(list, !g && d.admin ? "task" : "")}</ul>` : `<p>${g ? "The schedule has not yet been published." : "No tasks yet."}</p>`}`
 }</div>`;
   }
   document
@@ -347,6 +349,8 @@ async function act(a, id) {
       return refresh();
     case "refresh":
       return refresh();
+    case "paste":
+      return pasteSchedule({ d, show, modal, h, change });
     case "prepare":
       await refresh();
       if (!d.tasks.length || !d.students.length)
@@ -422,7 +426,7 @@ async function act(a, id) {
     case "review":
       return show(
         "Review schedule",
-        `<p>${d.tasks.filter((x) => !x.ids.length).length} unassigned tasks will appear as unassigned. Anyone with student access can see assigned names.</p><ul>${rows(d.tasks)}</ul>`,
+        `<p class="event">${h(d.draftEvent ?? d.event)}</p><p>${d.tasks.filter((x) => !x.ids.length).length} unassigned tasks will appear as unassigned. Anyone with student access can see assigned names.</p><ul>${rows(d.tasks)}</ul>`,
         "Publish",
         () => change("publish"),
       );

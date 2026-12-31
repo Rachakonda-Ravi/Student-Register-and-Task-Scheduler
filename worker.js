@@ -52,6 +52,7 @@ export function initial(personal = false) {
       ? "Sriman Narayaniyam"
       : "Student Register and Task Scheduler",
     capacity: 100,
+    taskLimit: personal ? 100 : null,
     cutoff: "19:00",
     at: "00:00",
     attendance: false,
@@ -83,6 +84,7 @@ export function rollover(d, now) {
     });
     d.published = null;
     delete d.event;
+    delete d.draftEvent;
     d.cycle = c;
   }
   if (ac > d.ac) {
@@ -235,7 +237,7 @@ async function api(req, env) {
     });
   }
   if (b.rev !== s.rev) stale();
-  if (!["assign", "undo", "clear", "publish", "submit"].includes(a))
+  if (!["import", "assign", "undo", "clear", "publish", "submit"].includes(a))
     check(admin, "Administrator only", 403);
   const task = d.tasks.find((t) => t.id === b.id),
     student = d.students.find((u) => u.id === b.id);
@@ -266,7 +268,10 @@ async function api(req, env) {
         list = people ? d.students : d.tasks;
       check(
         names.length &&
-          list.length + names.length <= (people ? d.capacity : 100),
+          list.length + names.length <=
+            (people
+              ? d.capacity
+              : (d.taskLimit ?? Number(env.TASK_LIMIT || Infinity))),
         "Check the number of entries",
       );
       for (const n of names)
@@ -300,6 +305,45 @@ async function api(req, env) {
       check(task);
       d.tasks = d.tasks.filter((t) => t !== task);
       break;
+    case "import": {
+      check(
+        Array.isArray(b.items) &&
+          b.items.length > 0 &&
+          b.items.length <= d.tasks.length,
+        "Check the selected tasks",
+      );
+      const roster = new Set(d.students.map((u) => u.id)),
+        seen = new Set();
+      d.draftEvent = optional(b.event, 1000);
+      d.tasks.forEach((t) => {
+        t.ids = [];
+        delete t.secondLine;
+      });
+      for (const row of b.items) {
+        check(
+          Number.isInteger(row.n) &&
+            row.n >= 1 &&
+            row.n <= d.tasks.length &&
+            !seen.has(row.n),
+          "Check task numbers",
+        );
+        seen.add(row.n);
+        check(
+          Array.isArray(row.ids) &&
+            row.ids.length > 0 &&
+            row.ids.every((id) => roster.has(id)) &&
+            new Set(row.ids).size === row.ids.length,
+          "Check student matches",
+        );
+        const t = d.tasks[row.n - 1];
+        t.ids = row.ids;
+        if (row.line) {
+          t.secondLine = clean(row.line, 1000);
+          t.ids.push("reading");
+        }
+      }
+      break;
+    }
     case "assign": {
       check(task);
       if (b.old) {
@@ -329,6 +373,7 @@ async function api(req, env) {
       task.ids = b.ids;
       break;
     case "clear":
+      d.draftEvent = "";
       d.tasks.forEach((t) => {
         t.ids = [];
         delete t.secondLine;
@@ -337,6 +382,8 @@ async function api(req, env) {
     case "publish":
       check(d.tasks.length, "Add tasks first");
       d.published = snapshot(d);
+      d.event = d.draftEvent ?? d.event ?? "";
+      delete d.draftEvent;
       break;
     case "submit":
       check(
@@ -401,6 +448,7 @@ async function api(req, env) {
       );
       d.published = null;
       delete d.event;
+      delete d.draftEvent;
       d.tasks.forEach((t) => {
         t.ids = [];
         delete t.secondLine;

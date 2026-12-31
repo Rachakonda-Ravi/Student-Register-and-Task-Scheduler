@@ -111,6 +111,34 @@ test("roles, contacts, concurrency, assignments, capacity, publishing, resets an
   assert.deepEqual(await pub(), visible);
   await teacher("publish");
   assert.deepEqual((await pub()).published[0].names, ["C"]);
+  const beforeImport = await pub();
+  const upload = {
+    event: "Tomorrow",
+    items: [
+      { n: 1, ids: [a, b] },
+      { n: 2, ids: [a], line: "Extra reading" },
+    ],
+  };
+  await call("g", "import", upload, 401);
+  await teacher(
+    "import",
+    {
+      items: [
+        { n: 1, ids: [a] },
+        { n: 1, ids: [b] },
+      ],
+    },
+    400,
+  );
+  await teacher("import", { items: [{ n: 1, ids: ["missing"] }] }, 400);
+  await teacher("import", upload);
+  assert.deepEqual(await pub(), beforeImport);
+  await teacher("publish");
+  assert.equal((await pub()).event, "Tomorrow");
+  assert.deepEqual(
+    (await pub()).published.map((t) => t.names),
+    [["A", "B"], ["A", "Extra reading"], []],
+  );
   const opts = {
     capacity: 200,
     title: "Example",
@@ -128,7 +156,8 @@ test("roles, contacts, concurrency, assignments, capacity, publishing, resets an
   });
   await admin("student", { name: "Overflow" }, 400);
   await admin("tasks", { names: Array(97).fill("Lesson").join(",") });
-  await admin("tasks", { names: "Overflow" }, 400);
+  await admin("tasks", { names: "Another lesson" });
+  assert.equal((await teacher("read")).tasks.length, 101);
   await teacher("submit", { ids: [a] });
   await teacher("submit", { ids: [b] });
   assert.deepEqual((await admin("read")).pending, [b]);
@@ -136,7 +165,7 @@ test("roles, contacts, concurrency, assignments, capacity, publishing, resets an
     await admin("reset", { mode, word: "RESET" });
     s = await teacher("read");
     assert.equal(s.published, null);
-    assert.equal(s.tasks.length, mode === "complete" ? 0 : 100);
+    assert.equal(s.tasks.length, mode === "complete" ? 0 : 101);
     assert.equal(
       s.students.length,
       ["hard", "complete"].includes(mode) ? 0 : 200,
@@ -149,4 +178,29 @@ test("roles, contacts, concurrency, assignments, capacity, publishing, resets an
   await worker.scheduled({}, { DB });
   for (let i = 0; i < 13; i++)
     await call("g", "login", { password: "wrong" }, i < 12 ? 401 : 429);
+});
+
+import { readMessage } from "./public/message.js";
+test("WhatsApp dates, numbering, repeated names, extras and ambiguous entries", () => {
+  const people = [
+    { id: "1", name: "Sample A" },
+    { id: "2", name: "నమూనా పేరు" },
+    { id: "3", name: "XYZ" },
+    { id: "4", name: "X Y Z" },
+  ];
+  const x = readMessage(
+    "31 -12-26 Morning\n1. Sample A\n2 నమూనాపేరు\n2 Sample A\nExtra reading\n3 XYZ\n101) SampleA, Sample A\n102. Test",
+    people,
+    101,
+  );
+  assert.equal(x.header, "31 -12-26 Morning");
+  assert.deepEqual(x.errors, [102]);
+  assert.deepEqual(
+    x.rows.map((r) => r.entries.map((e) => e.id)),
+    [["1"], ["2", "1", ""], [""], ["1"]],
+  );
+  assert(x.rows[1].entries[2].extra);
+  assert(x.rows[2].entries[0].ambiguous);
+  assert.equal(initial(true).taskLimit, 100);
+  assert.equal(initial().taskLimit, null);
 });
