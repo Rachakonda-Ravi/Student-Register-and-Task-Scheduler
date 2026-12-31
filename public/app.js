@@ -1,3 +1,5 @@
+import { progressPanel, controls, compact } from "./progress.js";
+let manage = false;
 import { studentPanel, bindDirectory } from "./student.js";
 const directoryState = { query: "", group: "tasks" };
 import { pasteSchedule } from "./paste.js";
@@ -89,11 +91,12 @@ const access = btn(
   '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="4" r="2"/><path d="M3 7Q12 10 21 7M12 9V14L7 22M12 14L17 22"/></svg>',
 ).replace("<button", '<button aria-label="Accessibility"');
 const head = (nav) =>
-  `<header><div class="line"><strong><b>ॐ</b> ${h(d.title)}</strong><nav>${nav}${access}</nav></div></header>`;
+  `<header><div class="line"><strong><b>ॐ</b> ${h(document.documentElement.dataset.site || d.title)}</strong><nav>${nav}${access}</nav></div></header>`;
 async function login() {
   clearInterval(timer);
   modal.close();
   view = "login";
+  manage = false;
   directoryState.query = "";
   directoryState.group = "tasks";
   d = await api("brand");
@@ -101,8 +104,8 @@ async function login() {
   marks.clear();
   term = chosen = old = "";
   free = vac = false;
-  document.title = d.title;
-  main.innerHTML = `<header><div class="line"><strong><b>ॐ</b> ${h(d.title)}</strong><button type="button" data-a="contrast" aria-label="High contrast" title="High contrast" aria-pressed="${localStorage.theme === "Contrast"}">◐</button></div></header><div class="entry"><article class="login"><form><b>ॐ</b><h1>Sign in</h1>${input("password", "Password", "", "password", 'autocomplete="current-password" maxlength="256" minlength="4"')}<button type="button" data-a="show">Show password</button><button class="primary">Log in</button>${d.guest ? "<p>Students can leave the password blank.</p>" : ""}<small role="alert"></small></form></article></div>`;
+  document.title = document.documentElement.dataset.site || d.title;
+  main.innerHTML = `<header><div class="line"><strong><b>ॐ</b> ${h(document.documentElement.dataset.site || d.title)}</strong><button type="button" data-a="contrast" aria-label="High contrast" title="High contrast" aria-pressed="${localStorage.theme === "Contrast"}">◐</button></div></header><div class="entry"><article class="login"><form><b>ॐ</b><h1>Sign in</h1>${input("password", "Password", "", "password", 'autocomplete="current-password" maxlength="256" minlength="4"')}<button type="button" data-a="show">Show password</button><button class="primary">Log in</button>${d.guest ? "<p>Students can leave the password blank.</p>" : ""}<small role="alert"></small></form></article></div>`;
 }
 async function guest() {
   const x = await api("public");
@@ -113,8 +116,9 @@ async function guest() {
     render();
   }
 }
-async function refresh() {
-  const x = await api("read");
+async function refresh(poll = false) {
+  const x = await api("read", poll ? { known: d.rev } : {});
+  if (x.unchanged) return;
   if (x.rev !== d.rev) {
     undo = [];
     chosen = old = "";
@@ -128,7 +132,7 @@ async function refresh() {
     }),
   );
   marks = new Set(d.pending || []);
-  document.title = d.title;
+  document.title = document.documentElement.dataset.site || d.title;
   render();
 }
 async function change(a, p = {}, msg = "Saved") {
@@ -216,6 +220,7 @@ ${d.attendance ? `<div class="line tools">Sessions ${d.total} · <span id="count
 ${d.attendance ? btn("submit", d.pending ? "Update attendance" : "Submit attendance", "", "primary bottom") : ""}`;
 }
 function render() {
+  const expanded = $(".completed")?.open;
   const searching = document.activeElement?.id === "lookup";
   const pos = [...document.querySelectorAll(".panels section")].map(
       (x) => x.scrollTop,
@@ -227,6 +232,7 @@ function render() {
       reg = view === "register",
       title = d.attendance ? "Attendance" : "Student Register",
       list = g ? d.published : d.tasks;
+    const running = !g && d.progress && !manage;
     main.innerHTML =
       head(
         g
@@ -240,17 +246,23 @@ function render() {
 ${
   reg
     ? register()
-    : `${g ? "" : `<div class="line tools"><strong>${!d.published ? "Unpublished" : (d.draftEvent ?? d.event ?? "") === (d.event ?? "") && JSON.stringify(d.published) === JSON.stringify(d.tasks.map((t) => ({ name: t.name, names: names(t) }))) ? "Published" : "Draft · changes unpublished"}</strong>${d.admin ? btn("tasks", "Add tasks") : ""}</div>`}
+    : `${progressPanel(d, !g, h)}${!g && d.progress ? btn("manage", manage ? "Return to live schedule" : "View or edit task list") : ""}${
+        running
+          ? controls(d, h)
+          : `${g ? "" : `<div class="line tools"><strong>${!d.published ? "Unpublished" : (d.draftEvent ?? d.event ?? "") === (d.event ?? "") && JSON.stringify(d.published) === JSON.stringify(d.tasks.map((t) => ({ name: t.name, names: names(t) }))) ? "Published" : "Draft · changes unpublished"}</strong>${d.admin ? btn("tasks", "Add tasks") : ""}</div>`}
 ${(d.draftEvent ?? d.event) ? `<p class="event">${h(d.draftEvent ?? d.event)}</p>` : ""}${list?.length ? (g ? studentPanel(d.dasakams) : `<ul class="schedule">${rows(list, !g && d.admin ? "task" : "")}</ul>`) : `<p>${g ? "The schedule has not yet been published." : "No tasks yet."}</p>`}`
+      }`
 }</div>`;
   }
   document
     .querySelectorAll(".panels section")
     .forEach((x, i) => (x.scrollTop = pos[i] || 0));
   if (view === "guest" && $(".directory")) {
-    bindDirectory($(".directory"), d.published, h, directoryState);
+    bindDirectory($(".directory"), d.published, h, directoryState, d.progress);
     if (searching) $("#lookup").focus({ preventScroll: true });
   }
+  compact();
+  if (expanded && $(".completed")) $(".completed").open = true;
   if (focus)
     document
       .querySelector('[data-id="' + CSS.escape(focus) + '"]')
@@ -289,6 +301,21 @@ async function act(a, id) {
   const u = d.students?.find((x) => x.id === id),
     t = d.tasks?.find((x) => x.id === id);
   switch (a) {
+    case "manage":
+      manage = !manage;
+      break;
+    case "begin":
+      manage = false;
+      await change("begin", {}, "");
+      document.querySelector(".now")?.scrollIntoView();
+      return;
+    case "restore":
+    case "current":
+    case "finish":
+      manage = false;
+      await change(a, { index: Number(id) }, "");
+      document.querySelector(".anchor")?.scrollIntoView();
+      return;
     case "contrast": {
       if (localStorage.theme === "Contrast")
         localStorage.theme = localStorage.previousTheme || "System";
@@ -352,6 +379,7 @@ async function act(a, id) {
         },
       );
     case "switch":
+      manage = false;
       view = view === "register" ? "schedule" : "register";
       term = "";
       scrollTo(0, 0);
@@ -361,6 +389,7 @@ async function act(a, id) {
     case "paste":
       return pasteSchedule({ d, show, modal, h, change });
     case "prepare":
+      manage = false;
       await refresh();
       if (!d.tasks.length || !d.students.length)
         return note("Add students and tasks first");
@@ -529,30 +558,34 @@ async function act(a, id) {
           input("title", "Application title", d.title, "text", "required") +
           input(
             "capacity",
-            "Student capacity",
+            "Maximum students (100 to 200)",
             d.capacity,
             "number",
             'min="100" max="200" required',
           ) +
           input(
             "cutoff",
-            "Schedule reset (IST)",
+            "Clear the daily schedule at (IST)",
             d.cutoff,
             "time",
             "required",
           ) +
           input(
             "timeout",
-            "Session minutes",
+            "Sign out after (minutes)",
             d.timeout,
             "number",
             'min="5" max="1440" required',
           ) +
           "</fieldset><fieldset><legend>Access & attendance</legend>" +
-          tick("guest", "Allow passwordless student access", d.guest) +
+          tick(
+            "guest",
+            "Let anyone see published names without a password",
+            d.guest,
+          ) +
           tick("contacts", "Teachers can view contact details", d.contacts) +
           tick("attendance", "Track attendance", d.attendance) +
-          input("at", "Attendance reset (IST)", d.at, "time", "required") +
+          input("at", "Count attendance at (IST)", d.at, "time", "required") +
           '</fieldset><div class="account">' +
           btn("password", "Change password") +
           btn("revoke", "Sign everyone out") +
@@ -588,13 +621,13 @@ async function act(a, id) {
     case "reset":
       return show(
         "Reset data",
-        select("mode", "Reset level", [
+        select("mode", "What should be cleared?", [
           "schedule",
           "soft",
           "hard",
           "complete",
         ]) +
-          "Schedule clears published and draft assignments. Soft also clears attendance. Hard also deletes students. Complete also deletes tasks." +
+          "Schedule clears progress and assignments. Soft also clears attendance. Hard also deletes students. Complete also deletes tasks." +
           input("word", "Type RESET to confirm"),
         "Reset",
         (p) => change("reset", p),
@@ -625,6 +658,13 @@ async function guard(fn) {
   }
 }
 document.onclick = (e) => {
+  const box = e.target.closest("[data-complete]");
+  if (box) {
+    e.preventDefault();
+    const a = box.checked ? "finish" : "restore";
+    guard(() => act(a, box.dataset.complete));
+    return;
+  }
   const b = e.target.closest("[data-a]");
   if (b) guard(() => act(b.dataset.a, b.dataset.id));
 };
@@ -652,7 +692,7 @@ document.onsubmit = (e) => {
               await login();
             }
           });
-      }, 15000);
+      }, 10000);
     } else {
       await api("login", p);
       view = "schedule";
@@ -669,8 +709,13 @@ document.onsubmit = (e) => {
   });
 };
 function watch() {
+  let tick = 0;
   clearInterval(timer);
   timer = setInterval(() => {
+    if (!busy && view === "schedule" && !modal.open && ++tick % 2 === 0) {
+      guard(() => refresh(true));
+      return;
+    }
     if (!busy && ["edit", "schedule", "register"].includes(view)) {
       if (Date.now() >= expires) {
         guard(login);
@@ -687,7 +732,7 @@ function watch() {
       if (cycle(d.cutoff) > d.cycle || cycle(d.at) > d.ac) {
         modal.close();
         chosen = old = "";
-        guard(refresh);
+        guard(() => refresh());
       }
     }
   }, 5000);

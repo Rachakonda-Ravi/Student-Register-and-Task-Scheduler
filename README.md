@@ -50,3 +50,13 @@ Choose **Check names**. The browser compares register names without case, spacin
 - The bounded register and schedule share a versioned D1 record, with separate temporary session and rate-limit tables. Updates use an atomic revision check. The serialized record has a 1.8 MB safeguard for unusually large groups or names. Keep a private backup before migrations. Restrict provider access to trusted operators. No automated restore is provided.
 
 Adapted from [Attendance Tracker](https://github.com/Rachakonda-Ravi/Attendance-Tracker). See LICENSE for attribution.
+
+## Sharing and home-screen icons
+
+The public folder includes an SVG favicon, PNG icons, a web app manifest and a preview image. Set a custom display name and absolute link preview URL by adding a build command to your private Wrangler configuration, for example `"build": { "command": "node brand.mjs https://example.org My Register" }`. Set `assets.directory` to `./.site` for that build. Keep ASSETS as the binding. The default public folder works without the custom build. Installed shortcuts and messaging apps can cache earlier names and images.
+
+## Follow a session
+
+Publish the schedule, then select **Begin session** (or **Begin Parayanam**). Staff can check only the current row. A check finishes the entire task, including all its readers. **Make current** selects a different unfinished task. After a completion, the earliest remaining task becomes current. Unassigned items remain in the sequence.
+
+**Undo completion** restores the latest check. Expand **Completed** to restore any earlier item, even after the celebration. Restoring an item makes it current. Students see read-only progress in both views. The schedule checks for updates every ten seconds while open. Draft changes stay private. Republishing keeps progress for surviving task IDs. The daily reset removes assignments and progress without removing the register.

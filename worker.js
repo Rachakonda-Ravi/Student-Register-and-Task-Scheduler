@@ -1,3 +1,4 @@
+import { advance, reconcile } from "./session.js";
 const minute = 60000,
   dayMs = 86400000;
 const enc = new TextEncoder();
@@ -84,6 +85,8 @@ export function rollover(d, now) {
     });
     d.published = null;
     delete d.readings;
+    delete d.progress;
+    delete d.publishedIds;
     delete d.event;
     delete d.draftEvent;
     d.cycle = c;
@@ -147,6 +150,7 @@ async function api(req, env) {
     check(d.guest, "Student access disabled", 403);
     return Response.json({
       title: d.title,
+      progress: d.progress,
       dasakams: d.personal === true || env.TASK_LABEL === "Dasakams",
       published:
         d.published?.map((row, i) => {
@@ -232,6 +236,7 @@ async function api(req, env) {
   const admin = session.role === "admin";
 
   if (a === "read") {
+    if (b.known === s.rev) return Response.json({ unchanged: true });
     if (!admin)
       for (const u of d.students) {
         if (!d.contacts) {
@@ -241,6 +246,7 @@ async function api(req, env) {
       }
     return Response.json({
       ...d,
+      dasakams: d.personal === true || env.TASK_LABEL === "Dasakams",
       admin,
       expires: session.expires,
       rev: s.rev,
@@ -248,12 +254,31 @@ async function api(req, env) {
     });
   }
   if (b.rev !== s.rev) stale();
-  if (!["import", "assign", "undo", "clear", "publish", "submit"].includes(a))
+  if (
+    ![
+      "begin",
+      "finish",
+      "restore",
+      "current",
+      "import",
+      "assign",
+      "undo",
+      "clear",
+      "publish",
+      "submit",
+    ].includes(a)
+  )
     check(admin, "Administrator only", 403);
   const task = d.tasks.find((t) => t.id === b.id),
     student = d.students.find((u) => u.id === b.id);
   const optional = (v, n) => (v ? clean(v, n) : "");
   switch (a) {
+    case "begin":
+    case "finish":
+    case "current":
+    case "restore":
+      advance(d, a, b.index, check);
+      break;
     case "student": {
       const data = {
         name: clean(b.name),
@@ -390,6 +415,7 @@ async function api(req, env) {
       break;
     case "publish":
       check(d.tasks.length, "Add tasks first");
+      reconcile(d);
       d.published = snapshot(d);
       d.readings = d.tasks.map((t) => t.ids.indexOf("reading"));
       d.event = d.draftEvent ?? d.event ?? "";
@@ -458,6 +484,8 @@ async function api(req, env) {
       );
       d.published = null;
       delete d.readings;
+      delete d.progress;
+      delete d.publishedIds;
       delete d.event;
       delete d.draftEvent;
       d.tasks.forEach((t) => {

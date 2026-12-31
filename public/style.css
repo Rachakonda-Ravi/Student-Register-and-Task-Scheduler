@@ -997,3 +997,276 @@ dialog[data-panel="paste"] small {
     width: 45%;
   }
 }
+.ready,
+.now,
+.completed {
+  padding: 1rem;
+  margin: 0.7rem 0;
+  border: 1px solid var(--gold);
+  border-radius: 15px;
+  background: var(--paper);
+}
+.ready,
+.meter,
+.undoLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.55em;
+}
+.ready strong {
+  font-size: 1.2rem;
+  color: var(--accent);
+}
+.anchor {
+  height: 1px;
+}
+.now {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  text-align: center;
+  box-shadow: 0 5px 14px #27190815;
+  overflow: hidden;
+  max-height: 53dvh;
+  overflow-y: auto;
+}
+.current h2,
+.celebrate h2 {
+  font-size: 1.55rem;
+  color: var(--accent);
+  margin: 0.18em 0;
+}
+.now small,
+.next,
+.meter,
+.statusText {
+  font-size: max(16px, 0.9rem);
+  font-weight: 600;
+}
+.current strong {
+  line-height: 1.6;
+  font-size: 1.17rem;
+}
+.next {
+  margin: 0.5em 0;
+  padding-top: 0.5em;
+  border-top: 1px solid var(--line);
+}
+.meter {
+  justify-content: center;
+  margin-top: 0.5em;
+}
+.meter progress {
+  flex: 1;
+  max-width: 360px;
+  height: 1rem;
+  min-width: 75px;
+  accent-color: var(--accent);
+}
+.now.compact {
+  border-radius: 0 0 12px 12px;
+  padding: 0.4em 0.6em;
+  max-height: 30dvh;
+  text-align: left;
+}
+.compact .meter {
+  display: none;
+}
+.compact :is(.current h2, .current strong, .current small, .celebrate h2) {
+  display: inline;
+  font-size: max(0.92rem, 16px);
+  margin-right: 0.5em;
+}
+.compact .next {
+  margin: 0.15em 0 0;
+  padding: 0;
+  border: 0;
+}
+.undoLine {
+  justify-content: center;
+  margin: 0.55rem 0;
+}
+.undoLine button,
+[data-a="manage"] {
+  font-size: max(16px, 0.9rem);
+  width: 100%;
+}
+.sessionRow {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.75rem 0.65rem;
+  line-height: 1.65;
+}
+.sessionRow .checkTask {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  min-height: 52px;
+  cursor: pointer;
+}
+.sessionRow input[type="checkbox"] {
+  width: 32px;
+  height: 32px;
+  margin: 0;
+}
+.sessionRow strong {
+  font-size: 1.12rem;
+  color: var(--accent);
+}
+.sessionRow button {
+  font-size: max(0.9rem, 16px);
+  font-weight: 600;
+  width: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  text-align: center;
+}
+.activeTask {
+  background: color-mix(in srgb, var(--accent) 10%, var(--paper));
+}
+.activeTask > span,
+.statusText {
+  color: var(--accent);
+  font-weight: 700;
+  display: block;
+}
+.completed summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--accent);
+  padding: 0.45em 0;
+  min-height: 44px;
+}
+.completed ul {
+  margin: 0;
+}
+.completed {
+  padding: 0.55em 0.7em;
+}
+.celebrate {
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--gold) 14%, var(--paper)),
+    var(--paper)
+  );
+}
+.petals {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: space-around;
+  pointer-events: none;
+}
+.petals i {
+  opacity: 0;
+  width: 10px;
+  height: 16px;
+  border-radius: 95% 0;
+  background: #e09c35;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .petals i {
+    animation: bless 2.6s ease-out;
+  }
+  .petals i:nth-child(2n) {
+    animation-delay: 0.35s;
+    background: #ca5362;
+  }
+  .petals i:nth-child(3n) {
+    animation-delay: 0.65s;
+  }
+  @keyframes bless {
+    0% {
+      opacity: 0;
+      transform: translateY(-1rem);
+    }
+    20% {
+      opacity: 0.85;
+    }
+    100% {
+      transform: translate(20px, 12rem) rotate(270deg);
+      opacity: 0;
+    }
+  }
+}
+@media (max-width: 620px) {
+  .sessionRow {
+    grid-template-columns: 46px minmax(0, 1fr);
+    padding: 0.6rem 0.4rem;
+    gap: 0.2rem 0.35rem;
+  }
+  .sessionRow button,
+  .sessionRow > span {
+    grid-column: 2;
+    justify-self: start;
+    padding: 0.35rem 0.6rem;
+  }
+  .now {
+    padding: 0.65rem;
+  }
+  .ready {
+    justify-content: center;
+    text-align: center;
+  }
+}
+@media (max-height: 450px) {
+  .now {
+    position: static;
+    max-height: none;
+  }
+  .now.compact {
+    max-height: none;
+  }
+}
+@media (min-width: 560px) {
+  .modes button,
+  .editor button,
+  nav button {
+    min-height: 48px;
+  }
+}
+button,
+select,
+input,
+textarea {
+  touch-action: manipulation;
+}
+dialog :is(label, button, select),
+.editor button,
+nav button {
+  font-size: max(16px, 0.9rem);
+}
+#note:not(:empty) {
+  z-index: 5;
+}
+#note {
+  pointer-events: none;
+}
+.sessionRow,
+.completed summary {
+  scroll-margin-top: 32dvh;
+}
+@media (max-height: 450px) {
+  .sessionRow,
+  .completed summary {
+    scroll-margin-top: 0;
+  }
+}
+.completed {
+  margin-bottom: max(6rem, 30dvh);
+}
+.completed summary {
+  min-height: 52px;
+  display: list-item;
+  touch-action: manipulation;
+}
+.completed[open] {
+  padding-bottom: 1rem;
+}
+.now.celebrate {
+  position: relative;
+}

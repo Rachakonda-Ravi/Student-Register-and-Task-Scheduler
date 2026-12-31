@@ -7,3 +7,5 @@ wrangler.jsonc
 .dev.vars*
 *.log
 *.sqlite*
+
+.site/

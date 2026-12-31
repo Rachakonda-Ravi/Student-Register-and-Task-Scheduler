@@ -139,6 +139,26 @@ test("roles, contacts, concurrency, assignments, capacity, publishing, resets an
     (await pub()).published.map((t) => t.names),
     [["A", "B"], ["A", "Extra reading"], []],
   );
+  await call("g", "begin", {}, 401);
+  await teacher("begin");
+  const running = await pub();
+  assert.equal(running.progress.current, 0);
+  await teacher("finish", { index: 1 }, 409);
+  const previous = rev;
+  await teacher("finish", { index: 0 });
+  await admin("finish", { index: 0, rev: previous }, 409);
+  await admin("current", { index: 2 });
+  await admin("finish", { index: 2 });
+  assert.equal((await pub()).progress.current, 1);
+  await teacher("finish", { index: 1 });
+  assert.equal((await pub()).progress.current, -1);
+  await teacher("restore", { index: 0 });
+  assert.deepEqual((await pub()).progress, { current: 0, done: [2, 1] });
+  await admin("move", { id, to: 3 });
+  await teacher("publish");
+  assert.equal((await pub()).progress.current, 2);
+  await teacher("restore", { index: 0 });
+  assert.equal((await pub()).progress.current, 0);
   const opts = {
     capacity: 200,
     title: "Example",
@@ -165,6 +185,7 @@ test("roles, contacts, concurrency, assignments, capacity, publishing, resets an
     await admin("reset", { mode, word: "RESET" });
     s = await teacher("read");
     assert.equal(s.published, null);
+    assert.equal(s.progress, undefined);
     assert.equal(s.tasks.length, mode === "complete" ? 0 : 101);
     assert.equal(
       s.students.length,
