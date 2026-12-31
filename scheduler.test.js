@@ -201,6 +201,23 @@ test("WhatsApp dates, numbering, repeated names, extras and ambiguous entries", 
   );
   assert(x.rows[1].entries[2].extra);
   assert(x.rows[2].entries[0].ambiguous);
-  assert.equal(initial(true).taskLimit, 100);
-  assert.equal(initial().taskLimit, null);
+  assert.equal(initial(true).personal, true);
+  assert.equal(initial().personal, false);
+});
+
+import { studentRows } from "./public/student.js";
+test("student grouping preserves task order, script, spacing and shared tasks", () => {
+  const rows = [
+    { name: "Lesson 2", names: ["A. Rao", "లక్ష్మి దేవి", "श्रीकृष्णः"] },
+    { name: "Lesson 1", names: ["A. Rao", "Extra reading"], reading: 1 },
+    { name: "Vacant", names: [] },
+  ];
+  assert.deepEqual(studentRows(rows, "a rao"), [
+    ["A. Rao", ["Lesson 2", "Lesson 1"]],
+  ]);
+  assert.equal(studentRows(rows, "లక్ష్మిదేవి").length, 1);
+  assert.equal(studentRows(rows, "कृष्ण").length, 1);
+  assert.equal(studentRows(rows, "missing").length, 0);
+  assert.equal(studentRows(rows).length, 3);
+  assert.equal(studentRows(Array(500).fill(rows[0]))[0][1].length, 500);
 });

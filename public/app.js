@@ -1,3 +1,5 @@
+import { studentPanel, bindDirectory } from "./student.js";
+const directoryState = { query: "", group: "tasks" };
 import { pasteSchedule } from "./paste.js";
 const $ = (s) => document.querySelector(s),
   main = $("main"),
@@ -92,6 +94,8 @@ async function login() {
   clearInterval(timer);
   modal.close();
   view = "login";
+  directoryState.query = "";
+  directoryState.group = "tasks";
   d = await api("brand");
   undo = [];
   marks.clear();
@@ -212,6 +216,7 @@ ${d.attendance ? `<div class="line tools">Sessions ${d.total} · <span id="count
 ${d.attendance ? btn("submit", d.pending ? "Update attendance" : "Submit attendance", "", "primary bottom") : ""}`;
 }
 function render() {
+  const searching = document.activeElement?.id === "lookup";
   const pos = [...document.querySelectorAll(".panels section")].map(
       (x) => x.scrollTop,
     ),
@@ -236,12 +241,16 @@ ${
   reg
     ? register()
     : `${g ? "" : `<div class="line tools"><strong>${!d.published ? "Unpublished" : (d.draftEvent ?? d.event ?? "") === (d.event ?? "") && JSON.stringify(d.published) === JSON.stringify(d.tasks.map((t) => ({ name: t.name, names: names(t) }))) ? "Published" : "Draft · changes unpublished"}</strong>${d.admin ? btn("tasks", "Add tasks") : ""}</div>`}
-${(d.draftEvent ?? d.event) ? `<p class="event">${h(d.draftEvent ?? d.event)}</p>` : ""}${list?.length ? `<ul class="schedule">${rows(list, !g && d.admin ? "task" : "")}</ul>` : `<p>${g ? "The schedule has not yet been published." : "No tasks yet."}</p>`}`
+${(d.draftEvent ?? d.event) ? `<p class="event">${h(d.draftEvent ?? d.event)}</p>` : ""}${list?.length ? (g ? studentPanel(d.dasakams) : `<ul class="schedule">${rows(list, !g && d.admin ? "task" : "")}</ul>`) : `<p>${g ? "The schedule has not yet been published." : "No tasks yet."}</p>`}`
 }</div>`;
   }
   document
     .querySelectorAll(".panels section")
     .forEach((x, i) => (x.scrollTop = pos[i] || 0));
+  if (view === "guest" && $(".directory")) {
+    bindDirectory($(".directory"), d.published, h, directoryState);
+    if (searching) $("#lookup").focus({ preventScroll: true });
+  }
   if (focus)
     document
       .querySelector('[data-id="' + CSS.escape(focus) + '"]')
@@ -266,7 +275,7 @@ function count() {
 }
 document.oninput = (e) => {
   const x = e.target;
-  if (x.type === "search") {
+  if (x.type === "search" && x.id !== "lookup") {
     term = x.value;
     filter();
   }

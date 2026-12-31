@@ -52,7 +52,7 @@ export function initial(personal = false) {
       ? "Sriman Narayaniyam"
       : "Student Register and Task Scheduler",
     capacity: 100,
-    taskLimit: personal ? 100 : null,
+    personal,
     cutoff: "19:00",
     at: "00:00",
     attendance: false,
@@ -83,6 +83,7 @@ export function rollover(d, now) {
       delete t.secondLine;
     });
     d.published = null;
+    delete d.readings;
     delete d.event;
     delete d.draftEvent;
     d.cycle = c;
@@ -146,7 +147,17 @@ async function api(req, env) {
     check(d.guest, "Student access disabled", 403);
     return Response.json({
       title: d.title,
-      published: d.published,
+      dasakams: d.personal === true || env.TASK_LABEL === "Dasakams",
+      published:
+        d.published?.map((row, i) => {
+          // Legacy snapshots predate the optional reading position.
+          const reading = d.readings
+            ? d.readings[i]
+            : row.names.indexOf(d.tasks[i]?.secondLine);
+          return reading >= 0 && reading < row.names.length
+            ? { ...row, reading }
+            : row;
+        }) ?? null,
       ...(d.published && d.event ? { event: d.event } : {}),
       cycle: d.cycle,
       cutoff: d.cutoff,
@@ -269,9 +280,7 @@ async function api(req, env) {
       check(
         names.length &&
           list.length + names.length <=
-            (people
-              ? d.capacity
-              : (d.taskLimit ?? Number(env.TASK_LIMIT || Infinity))),
+            (people ? d.capacity : Number(env.TASK_LIMIT || Infinity)),
         "Check the number of entries",
       );
       for (const n of names)
@@ -382,6 +391,7 @@ async function api(req, env) {
     case "publish":
       check(d.tasks.length, "Add tasks first");
       d.published = snapshot(d);
+      d.readings = d.tasks.map((t) => t.ids.indexOf("reading"));
       d.event = d.draftEvent ?? d.event ?? "";
       delete d.draftEvent;
       break;
@@ -447,6 +457,7 @@ async function api(req, env) {
         "Type RESET",
       );
       d.published = null;
+      delete d.readings;
       delete d.event;
       delete d.draftEvent;
       d.tasks.forEach((t) => {

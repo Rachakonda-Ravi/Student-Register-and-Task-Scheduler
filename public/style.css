@@ -874,3 +874,126 @@ dialog[data-panel="paste"] small {
     padding: 0.3em;
   }
 }
+.directory {
+  margin: 1rem 0 3rem;
+}
+.browse,
+.modes,
+.find {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.browse {
+  justify-content: space-between;
+}
+.modes {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 4px;
+  border-radius: 14px;
+  gap: 3px;
+}
+.modes button {
+  flex: 1;
+  border: 0;
+  padding: 0.55em 0.9em;
+  white-space: nowrap;
+}
+.modes [aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on);
+}
+.find {
+  position: relative;
+  width: min(48%, 460px);
+}
+.find input {
+  margin: 0;
+  padding-right: 2.6rem;
+  font-size: max(16px, 0.95rem);
+}
+.find input::-webkit-search-cancel-button {
+  display: none;
+}
+#erase {
+  position: absolute;
+  right: 2px;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 1.25rem;
+}
+#matches:not(:empty) {
+  margin: 0.65rem 0;
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+.directory table {
+  table-layout: fixed;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  border-spacing: 0;
+  overflow: hidden;
+  background: var(--paper);
+  margin-top: 0.7rem;
+}
+.directory th,
+.directory td {
+  padding: 0.7rem 0.9rem;
+  vertical-align: top;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.directory th:first-child {
+  width: 43%;
+  border-right: 1px solid var(--line);
+}
+.directory thead th {
+  background: color-mix(in srgb, var(--accent) 8%, var(--paper));
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+.directory tbody th {
+  color: var(--accent);
+  font-family: Georgia, serif;
+}
+.directory tbody :is(td, th) {
+  border-top: 1px solid var(--line);
+}
+.directory td span {
+  display: block;
+  white-space: pre-line;
+}
+.directory td span + span {
+  padding-top: 0.2em;
+  margin-top: 0.2em;
+  border-top: 1px dotted var(--line);
+}
+.directory em {
+  color: var(--gold);
+  font-size: 0.9em;
+}
+@media (max-width: 720px) {
+  .browse {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .find {
+    width: 100%;
+  }
+  .modes button {
+    padding: 0.35em;
+    font-size: 0.86rem;
+  }
+  .directory th,
+  .directory td {
+    padding: 0.55rem 0.42rem;
+  }
+  .directory th:first-child {
+    width: 45%;
+  }
+}
