@@ -1,0 +1,30 @@
+# Student Register and Task Scheduler
+
+A shared register and a daily task schedule for recurring activities. Teachers prepare a draft and publish it when ready. Visitors can leave the password blank to read the published assignments. The starter has an empty register, an empty task list and attendance turned off.
+
+[Sign in](docs/desktop.png) · [Phone](docs/phone.png) · [Prepare a schedule](docs/draft.png) · [MIT licence](LICENSE)
+
+## Install a separate copy
+
+Use Node.js 24 and Wrangler 4. Run commands in this folder. No frontend build is required. Use a new D1 database and a unique Worker name for each installation.
+
+1. Run `node --test`. Run `npx wrangler@4 login` and `npx wrangler@4 whoami` before deploying.
+2. Create a database with `npx wrangler@4 d1 create scheduler`. Substitute your new database name throughout. Copy wrangler.example.json to wrangler.jsonc. Set the unique Worker name, database name and database ID. Keep the binding DB.
+3. Run `node setup.mjs` once. For a devotional schedule with 100 Dasakams instead, use `node setup.mjs --narayaniyam` in a fresh installation. Move the two generated passwords from initial.secret.txt into a password manager. Never publish that file, initial.local.sql, wrangler.jsonc or database exports.
+4. For a local trial, run `npx wrangler@4 d1 execute scheduler --local --file initial.local.sql` then `npx wrangler@4 dev --local`. Use localhost and fictional records. Stop and restart the server to check persistence.
+5. For production use fresh credentials in a separate checkout. Initialise the new empty remote database with `npx wrangler@4 d1 execute scheduler --remote --file initial.local.sql`. Run `npx wrangler@4 deploy`. Remove setup secrets after securing the passwords. Never run setup against an existing installation.
+6. Sign in as administrator. Configure the title and access before entering personal information. Open Register to add students, then Schedule to add tasks. Bulk entry accepts one name per line or comma-separated names. For individual names with commas use the single student form.
+
+## Daily use
+
+- The administrator manages students, phone numbers, addresses, tasks, ordering and settings. Capacity starts at 100 students and can increase to 200. Tasks are capped at 100. Phone and address are optional. Select a name in the register to view a contact card.
+- Teachers can view contact cards by default. Turn off teacher contact access in Settings to restrict them to administrators. Each role shares a password. This does not provide individual accountability. Use long distinct passwords despite the four-character minimum. Changing a password signs out all staff.
+- In Prepare Schedule, select a name to fill the earliest vacancy. Repeat a name to assign several tasks. Select an occupied task to add another student, replace a single student or remove one. Removing the last name leaves a vacancy. Use the free student and vacant task filters to see outstanding work. Undo reverses recent assignment edits in the current session.
+- Draft changes save to the server. A conflicting save reloads current data. Reapply your change. Review and publish to make a snapshot visible in task order. Vacancies remain visible. Republish after any corrections, including renaming or deleting a student. Until then, previous published names stay visible.
+- **Passwordless access is public.** Anyone with the URL can read the published task descriptions and assigned names. Use suitable display names and keep private details out of task text. Disable student access to restrict the site to staff. Public responses exclude contact details, drafts, register and attendance.
+- A scheduled check runs every minute and requests also check for overdue resets. The 19:00 IST schedule reset clears drafts and published assignments, retaining tasks and students. No schedule history is maintained. Student screens check for changes every 15 seconds.
+- Optional attendance uses a separate 00:00 IST cutoff. Each submission replaces the pending selection. Only submitted sessions increment totals. The monthly reminder never deletes data. Schedule reset clears assignments, soft also clears attendance, hard also removes students and complete also removes tasks. Manual resets cannot be undone.
+- Theme and text preferences stay in the browser across logout. Accessibility includes logout. Replace public/sign-in-portrait.webp and public/sign-in-landscape.webp independently for the full-screen background. Replace public/dashboard-portrait.webp and public/dashboard-landscape.webp for the banners. The included illustrations are AI-generated interpretations of Udupi.
+- The bounded register and schedule share a versioned D1 record, with separate temporary session and rate-limit tables. Updates use an atomic revision check. The serialized record has a 1.8 MB safeguard for unusually large groups or names. Keep a private backup before migrations. Restrict provider access to trusted operators. No automated restore is provided.
+
+Adapted from [Attendance Tracker](https://github.com/Rachakonda-Ravi/Attendance-Tracker). See LICENSE for attribution.

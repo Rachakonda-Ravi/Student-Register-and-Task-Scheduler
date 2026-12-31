@@ -1,0 +1,21 @@
+{
+  "name": "student-task-scheduler",
+  "main": "worker.js",
+  "compatibility_date": "2026-06-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "triggers": {
+    "crons": [
+      "* * * * *"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "scheduler",
+      "database_id": "REPLACE"
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import worker, { hash, initial, rollover, day } from "./worker.js";
+test("IST schedule and attendance have independent boundaries", () => {
+  const t = Date.parse("2026-12-31T13:30:00Z"),
+    d = initial(true);
+  assert.equal(d.tasks.length, 100);
+  assert.equal(initial().tasks.length, 0);
+  rollover(d, t - 1);
+  d.tasks[0].ids = ["a"];
+  d.students = [{ id: "a", count: 0 }];
+  d.pending = ["a"];
+  d.published = [1];
+  rollover(d, t);
+  assert.equal(d.published, null);
+  assert.deepEqual(d.tasks[0].ids, []);
+  assert.equal(d.total, 0);
+  rollover(d, t + 5 * 3600000);
+  rollover(d, t + 5 * 3600000);
+  assert.equal(d.total, 1);
+  assert.equal(d.students[0].count, 1);
+  assert.equal(d.pending, null);
+  rollover(d, t + 86400000 * 5);
+  assert.equal(d.total, 1);
+});
+test("roles, contacts, concurrency, assignments, capacity, publishing, resets and credentials", async () => {
+  const db = new DatabaseSync(":memory:");
+  const schema = readFileSync("schema.sql", "utf8");
+  db.exec(schema);
+  db.exec(schema);
+  const pass = crypto.randomUUID(),
+    other = crypto.randomUUID(),
+    data = initial();
+  rollover(data, Date.now());
+  db.prepare("insert into settings(id,admin,teacher,data) values(1,?,?,?)").run(
+    await hash(pass),
+    await hash(other),
+    JSON.stringify(data),
+  );
+  const DB = {
+    prepare(sql) {
+      const p = db.prepare(sql);
+      return {
+        bind(...args) {
+          return {
+            first: () => p.get(...args),
+            run: () => ({ meta: p.run(...args) }),
+          };
+        },
+      };
+    },
+    batch: (items) => items.map((i) => i.run()),
+  };
+  const url = "https://example.org",
+    cookies = {};
+  let rev = 0;
+  async function call(role, action, body = {}, status = 200) {
+    const r = await worker.fetch(
+      new Request(url + "/api", {
+        method: "POST",
+        headers: {
+          origin: url,
+          "content-type": "application/json",
+          cookie: cookies[role] || "",
+        },
+        body: JSON.stringify({ action, rev, ...body }),
+      }),
+      { DB },
+    );
+    const x = await r.json();
+    assert.equal(r.status, status, action + " " + x.error);
+    if (r.headers.has("set-cookie"))
+      cookies[role] = r.headers.get("set-cookie").split(";")[0];
+    if (x.rev !== undefined) rev = x.rev;
+    return x;
+  }
+  const admin = (...args) => call("a", ...args),
+    teacher = (...args) => call("t", ...args),
+    pub = () => call("g", "public");
+  await call("g", "read", {}, 401);
+  await admin("login", { password: pass });
+  await teacher("login", { password: other });
+  await teacher("student", { admin: true, name: "X" }, 403);
+  await admin("student", { name: "A", phone: "private", address: "secret" });
+  await admin("bulk", { names: "B, C" });
+  await admin("tasks", { names: "1,2,3" });
+  let s = await teacher("read");
+  assert.equal(s.students[0].phone, "private");
+  const [a, b, c] = s.students.map((u) => u.id),
+    id = s.tasks[0].id;
+  await teacher("assign", { id, student: a });
+  await teacher("assign", { id, student: b, rev: s.rev }, 409);
+  await teacher("assign", { id, student: b });
+  await teacher("assign", { id, student: b }, 400);
+  await teacher("assign", { id: s.tasks[1].id, student: a });
+  assert.equal((await pub()).published, null);
+  await teacher("publish");
+  const visible = await pub();
+  assert.deepEqual(
+    visible.published.map((t) => t.names),
+    [["A", "B"], ["A"], []],
+  );
+  assert.doesNotMatch(
+    JSON.stringify(visible),
+    /private|secret|phone|address|students/,
+  );
+  await teacher("assign", { id, old: b, student: c });
+  await teacher("assign", { id, old: a });
+  assert.deepEqual(await pub(), visible);
+  await teacher("publish");
+  assert.deepEqual((await pub()).published[0].names, ["C"]);
+  const opts = {
+    capacity: 200,
+    title: "Example",
+    at: "00:00",
+    cutoff: "19:00",
+    attendance: true,
+    guest: true,
+    contacts: false,
+    timeout: 120,
+  };
+  await admin("settings", opts);
+  assert.equal((await teacher("read")).students[0].phone, undefined);
+  await admin("bulk", {
+    names: Array.from({ length: 197 }, (_, i) => "Name " + i).join(","),
+  });
+  await admin("student", { name: "Overflow" }, 400);
+  await admin("tasks", { names: Array(97).fill("Lesson").join(",") });
+  await admin("tasks", { names: "Overflow" }, 400);
+  await teacher("submit", { ids: [a] });
+  await teacher("submit", { ids: [b] });
+  assert.deepEqual((await admin("read")).pending, [b]);
+  for (const mode of ["schedule", "soft", "hard", "complete"]) {
+    await admin("reset", { mode, word: "RESET" });
+    s = await teacher("read");
+    assert.equal(s.published, null);
+    assert.equal(s.tasks.length, mode === "complete" ? 0 : 100);
+    assert.equal(
+      s.students.length,
+      ["hard", "complete"].includes(mode) ? 0 : 200,
+    );
+    assert.equal(!!s.pending, mode === "schedule");
+  }
+  await admin("password", { role: "admin", value: "abc" }, 400);
+  await admin("password", { role: "teacher", value: crypto.randomUUID() });
+  await teacher("read", {}, 401);
+  await worker.scheduled({}, { DB });
+  for (let i = 0; i < 13; i++)
+    await call("g", "login", { password: "wrong" }, i < 12 ? 401 : 429);
+});
