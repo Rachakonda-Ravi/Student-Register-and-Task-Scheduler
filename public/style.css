@@ -1270,3 +1270,38 @@ nav button {
 .now.celebrate {
   position: relative;
 }
+
+/* A raised phone keyboard can make a portrait screen report landscape. */
+@media (max-height: 440px) and (max-width: 540px) {
+  .entry:before {
+    background-image: url(sign-in-portrait.webp);
+    background-position: center 40%;
+  }
+  .entry {
+    padding: 5px 3%;
+    min-height: 0;
+    justify-content: center;
+  }
+  .entry .login {
+    padding: 10px 14px;
+    width: 100%;
+    font-size: 1rem;
+    outline-offset: -4px;
+  }
+  .login form {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 5px 10px;
+    align-items: center;
+  }
+  .login form > :is(label, p, small) { grid-column: 1 / -1; }
+  .login form > h1, .login small:empty { display: none; }
+  .login form > :is(button, p) { margin: 0; }
+  .login form > button { min-height: 44px; }
+  .login form > p { line-height: 1.2; }
+}
+@media (max-height: 440px) and (max-width: 540px) {
+  body:has(.entry) header > .line { padding: 0; }
+  .entry:before { inset-block-start: 44px; }
+  .login form > p { font-size: max(16px, .75rem); }
+}
