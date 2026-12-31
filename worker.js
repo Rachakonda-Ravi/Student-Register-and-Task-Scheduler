@@ -77,8 +77,12 @@ export function rollover(d, now) {
   const c = day(now, d.cutoff),
     ac = day(now, d.at);
   if (c > d.cycle) {
-    d.tasks.forEach((t) => (t.ids = []));
+    d.tasks.forEach((t) => {
+      t.ids = [];
+      delete t.secondLine;
+    });
     d.published = null;
+    delete d.event;
     d.cycle = c;
   }
   if (ac > d.ac) {
@@ -113,7 +117,7 @@ const snapshot = (d) => {
   const names = new Map(d.students.map((u) => [u.id, u.name]));
   return d.tasks.map((t) => ({
     name: t.name,
-    names: t.ids.map((x) => names.get(x)),
+    names: t.ids.map((x) => (x === "reading" ? t.secondLine : names.get(x))),
   }));
 };
 async function api(req, env) {
@@ -141,6 +145,7 @@ async function api(req, env) {
     return Response.json({
       title: d.title,
       published: d.published,
+      ...(d.published && d.event ? { event: d.event } : {}),
       cycle: d.cycle,
       cutoff: d.cutoff,
     });
@@ -315,12 +320,19 @@ async function api(req, env) {
         task &&
           Array.isArray(b.ids) &&
           new Set(b.ids).size === b.ids.length &&
-          b.ids.every((x) => d.students.some((u) => u.id === x)),
+          b.ids.every(
+            (x) =>
+              (x === "reading" && task.secondLine) ||
+              d.students.some((u) => u.id === x),
+          ),
       );
       task.ids = b.ids;
       break;
     case "clear":
-      d.tasks.forEach((t) => (t.ids = []));
+      d.tasks.forEach((t) => {
+        t.ids = [];
+        delete t.secondLine;
+      });
       break;
     case "publish":
       check(d.tasks.length, "Add tasks first");
@@ -388,7 +400,11 @@ async function api(req, env) {
         "Type RESET",
       );
       d.published = null;
-      d.tasks.forEach((t) => (t.ids = []));
+      delete d.event;
+      d.tasks.forEach((t) => {
+        t.ids = [];
+        delete t.secondLine;
+      });
       if (b.mode !== "schedule") {
         d.total = 0;
         d.pending = null;

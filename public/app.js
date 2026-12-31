@@ -58,6 +58,12 @@ async function api(action, obj = {}) {
 }
 function show(title, body, save, callback) {
   handler = callback;
+  modal.dataset.panel =
+    title === "Settings"
+      ? "settings"
+      : title === "Accessibility"
+        ? "access"
+        : "";
   modal.innerHTML = `<form><div class="line"><h2>${h(title)}</h2>${btn("close", "×", "", "close")}</div><section>${body}</section><footer><small role="alert"></small>${save ? `<button class="primary">${save}</button>` : btn("close", "Close")}</footer></form>`;
   modal.querySelector(".close").setAttribute("aria-label", "Close dialog");
   if (!modal.open) modal.showModal();
@@ -147,7 +153,10 @@ async function change(a, p = {}, msg = "Saved") {
       }
     } else if (a === "clear") {
       undo = [];
-      d.tasks.forEach((t) => (t.ids = []));
+      d.tasks.forEach((t) => {
+        t.ids = [];
+        delete t.secondLine;
+      });
     } else {
       view = "schedule";
       undo = [];
@@ -159,12 +168,16 @@ async function change(a, p = {}, msg = "Saved") {
   if (msg) note(msg);
 }
 const names = (t) =>
-  t.names || t.ids.map((id) => d.students.find((u) => u.id === id)?.name);
+  t.names ||
+  t.ids.map((id) =>
+    id === "reading" ? t.secondLine : d.students.find((u) => u.id === id)?.name,
+  );
+
 const rows = (tasks, action) =>
   tasks
     .map(
       (t, i) =>
-        `<li ${vac && action === "pick" && t.ids.length ? "hidden" : ""}><${action ? 'button type="button" data-a="' + action + '" data-id="' + t.id + '"' : "div"} class="row ${chosen === t.id ? "active" : ""}"><span class="no">${num(i)}</span><strong>${h(t.name)}</strong><span class="${names(t).length ? "" : "muted"}">${h(names(t).join(" · ") || "Unassigned")}</span></${action ? "button" : "div"}></li>`,
+        `<li ${vac && action === "pick" && t.ids.length ? "hidden" : ""}><${action ? 'button type="button" data-a="' + action + '" data-id="' + t.id + '"' : "div"} class="row ${chosen === t.id ? "active" : ""}"><span class="no">${num(i)}</span><strong>${h(t.name)}</strong><span class="${names(t).length ? "" : "muted"}">${names(t).map(h).join("<br>") || "Unassigned"}</span></${action ? "button" : "div"}></li>`,
     )
     .join("");
 const search = () =>
@@ -175,7 +188,9 @@ function editor() {
   const t = next(),
     available = d.tasks.filter((x) => !x.ids.length).length,
     assigned = new Map(d.students.map((u) => [u.id, []]));
-  d.tasks.forEach((x, i) => x.ids.forEach((s) => assigned.get(s).push(num(i))));
+  d.tasks.forEach((x, i) =>
+    x.ids.forEach((s) => assigned.get(s)?.push(num(i))),
+  );
   return `<div class="editor ${tab}"><div class="line">${btn("back", "‹ Schedule")}<small>Draft saved</small>${btn("undo", "Undo")}</div>
 <div class="target"><strong>${t ? (old ? "Replace student" : chosen ? "Add student" : "Next") + " · " + num(d.tasks.indexOf(t)) + " " + h(t.name) : "All tasks filled"}</strong>${chosen ? btn("cancel", "Cancel") : ""}</div>
 <div class="line filters">${btn("free", d.students.filter((u) => !assigned.get(u.id).length).length + " free students", "", free ? "primary" : "")}${btn("vac", available + " vacant tasks", "", vac ? "primary" : "")}</div>
@@ -219,7 +234,7 @@ ${
   reg
     ? register()
     : `${g ? "" : `<div class="line tools"><strong>${!d.published ? "Unpublished" : JSON.stringify(d.published) === JSON.stringify(d.tasks.map((t) => ({ name: t.name, names: names(t) }))) ? "Published" : "Draft · changes unpublished"}</strong>${d.admin ? btn("tasks", "Add tasks") : ""}</div>`}
-${list?.length ? `<ul class="schedule">${rows(list, !g && d.admin ? "task" : "")}</ul>` : `<p>${g ? "The schedule has not yet been published." : "No tasks yet."}</p>`}`
+${d.event ? `<p class="event">${h(d.event)}</p>` : ""}${list?.length ? `<ul class="schedule">${rows(list, !g && d.admin ? "task" : "")}</ul>` : `<p>${g ? "The schedule has not yet been published." : "No tasks yet."}</p>`}`
 }</div>`;
   }
   document
@@ -497,7 +512,8 @@ async function act(a, id) {
     case "settings":
       return show(
         "Settings",
-        input("title", "Application title", d.title, "text", "required") +
+        "<fieldset><legend>Register</legend>" +
+          input("title", "Application title", d.title, "text", "required") +
           input(
             "capacity",
             "Student capacity",
@@ -519,13 +535,16 @@ async function act(a, id) {
             "number",
             'min="5" max="1440" required',
           ) +
+          "</fieldset><fieldset><legend>Access & attendance</legend>" +
           tick("guest", "Allow passwordless student access", d.guest) +
           tick("contacts", "Teachers can view contact details", d.contacts) +
           tick("attendance", "Track attendance", d.attendance) +
           input("at", "Attendance reset (IST)", d.at, "time", "required") +
+          '</fieldset><div class="account">' +
           btn("password", "Change password") +
           btn("revoke", "Sign everyone out") +
-          btn("reset", "Reset data"),
+          btn("reset", "Reset data") +
+          "</div>",
         "Save",
         (p) =>
           change("settings", {

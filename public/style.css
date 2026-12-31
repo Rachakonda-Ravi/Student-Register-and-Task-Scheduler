@@ -712,3 +712,106 @@ body:has(.entry) header strong {
     font-size: 0.96rem;
   }
 }
+dialog[data-panel="settings"] fieldset,
+dialog[data-panel="access"] section > label {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0.75rem;
+  background: color-mix(in srgb, var(--accent) 4%, var(--paper));
+}
+dialog[data-panel="settings"] legend {
+  color: var(--accent);
+  padding-inline: 0.35em;
+  font:
+    bold 1.06rem Georgia,
+    serif;
+}
+dialog[data-panel="settings"] section,
+dialog[data-panel="access"] section {
+  display: grid;
+  gap: 0.72rem;
+  padding-bottom: 0.75rem;
+}
+dialog[data-panel="settings"] fieldset label:last-child {
+  margin-bottom: 0;
+}
+.account {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  grid-column: 1/-1;
+}
+.account button {
+  flex: 1 1 auto;
+  margin: 0;
+}
+dialog[data-panel="access"] [data-a="logout"] {
+  justify-self: start;
+  margin: 0;
+}
+dialog[data-panel="access"] section > label {
+  color: var(--accent);
+  font-weight: 600;
+}
+dialog[data-panel="access"] select {
+  color: var(--ink);
+  font-weight: 400;
+}
+@media (orientation: landscape) and (min-width: 500px) {
+  dialog[data-panel="settings"] {
+    width: min(96vw, 980px);
+  }
+  dialog[data-panel="access"] {
+    width: min(96vw, 780px);
+  }
+  dialog[data-panel="settings"] section,
+  dialog[data-panel="access"] section {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  dialog[data-panel="access"] section {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+    align-items: center;
+  }
+  dialog[data-panel="access"] section > label {
+    display: grid;
+    gap: 0.25rem;
+  }
+  dialog[data-panel="access"] select {
+    margin: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  dialog:is([data-panel="settings"], [data-panel="access"]) {
+    font-size: 16px;
+    max-height: 98dvh;
+  }
+  dialog:is([data-panel="settings"], [data-panel="access"]) form {
+    max-height: 96dvh;
+  }
+  dialog[data-panel="settings"] section,
+  dialog[data-panel="access"] section {
+    padding: 0.3rem 0.6rem;
+    gap: 0.4rem;
+  }
+  dialog[data-panel="settings"] fieldset,
+  dialog[data-panel="access"] section > label {
+    padding: 0.45rem;
+  }
+  dialog[data-panel="settings"] label {
+    margin-bottom: 0.3rem;
+  }
+}
+.event {
+  padding: 0.8rem 1rem;
+  border-block: 1px solid var(--line);
+  color: var(--accent);
+  line-height: 1.75;
+  text-align: center;
+  font-weight: 600;
+}
+.row span:last-child {
+  line-height: 1.65;
+}
